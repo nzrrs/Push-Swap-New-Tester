@@ -1,71 +1,70 @@
 # Push-Swap-New-Tester
 
-A tester for the 42 / 1337 push_swap project, including the strategy flags (--simple, --medium, --complex, --adaptive, --bench) and the optional bonus checker.
+A tester for the 42 / 1337 push_swap project. It supports the strategy flags (`--simple`, `--medium`, `--complex`, `--adaptive`, `--bench`) and the optional bonus checker.
 
-If this tester helped you, please drop a star on the repo.
+If it helped you, please drop a star on the repo.
 
 ## Requirements
 
 - Linux (tested on Ubuntu)
-- bash, make, shuf, timeout (standard coreutils)
-- valgrind, for the memory tests
-- norminette (optional)
-- checker_linux, downloaded from the project page and placed in your push_swap folder
+- `bash`, `make`, `awk`, `timeout`
+- `valgrind` (memory tests, skipped if missing)
+- `norminette` (optional)
+- `checker_linux` from the project page
 
-## Installation
+## Setup
 
-    git clone https://github.com/nzrrs/Push-Swap-New-Tester.git
-    chmod +x Push-Swap-New-Tester/test.sh
+1. Clone the tester:
 
-Your push_swap folder must contain your Makefile and checker_linux.
+        git clone https://github.com/nzrrs/Push-Swap-New-Tester.git
 
-## Usage
+2. Put `checker_linux` in your push_swap folder, next to your Makefile.
 
-Run it from inside your push_swap project folder:
+## Run
+
+From inside your push_swap folder:
 
     bash ../Push-Swap-New-Tester/test.sh
 
-The script asks whether to run the bonus tests. To skip the question:
+The script asks if you want to run the bonus tests (y/n).
 
-    bash ../Push-Swap-New-Tester/test.sh y    # with bonus
-    bash ../Push-Swap-New-Tester/test.sh n    # mandatory only
+## Options
+
+    bash test.sh y                # with bonus, no question
+    bash test.sh n                # mandatory only
+    bash test.sh -b 250 250       # bonus, 250 runs of 100 numbers, 250 runs of 500 numbers
+    bash test.sh n 50 20 seed=7   # fixed seed, to repeat a failure
 
 The bonus tests expect `make bonus` to build a program named `checker`.
 
-## What is tested
+## What it tests
 
-| Section | Content |
-| --- | --- |
-| BUILD | Makefile rules, flags, relink, warnings, norminette |
-| ERRORS | Invalid inputs must print Error on stderr and nothing on stdout |
-| SORT | Every permutation of 2 to 5 numbers on every flag, max ops for 3 and 5 numbers |
-| IDENTITY | Sorted input must print nothing, on every flag |
-| EDGE | INT_MIN, INT_MAX, negatives, quoted argument, flag position |
-| OPS | 100 and 500 random numbers, graded on default and adaptive |
-| BENCH | Output on stderr, the 11 counters, total_ops, disorder values |
-| MEMORY | valgrind: leaks, invalid access, open file descriptors |
-| BONUS | Checker build, errors, each instruction, comparison with checker_linux, valgrind |
+- BUILD: Makefile rules, flags, relink, warnings, norminette
+- ERRORS: invalid input must print `Error` on stderr only
+- SORT: every permutation of 2 to 5 numbers on every flag, max ops for 3 and 5 numbers
+- IDENTITY: sorted input prints nothing
+- EDGE: INT_MIN, INT_MAX, negatives, leading zeros, quoted arguments
+- OPS: 100 and 500 numbers, random, reverse sorted and nearly sorted (graded on default and adaptive)
+- SWEEP: every size from 1 to 500
+- BENCH: stderr output, counters, total_ops, disorder
+- MEMORY: valgrind leaks, invalid access, open file descriptors
+- BONUS: checker build, errors, each instruction, comparison with `checker_linux`, valgrind
 
-Grading thresholds:
+Limits used:
 
-- 3 numbers: at most 5 operations (good: 3 or fewer)
-- 5 numbers: at most 15 operations (good: 12 or fewer)
-- 100 numbers: pass under 2000, good under 1500, excellent under 700
-- 500 numbers: pass under 12000, good under 8000, excellent under 5500
+| Size | Pass | Good | Excellent |
+| --- | --- | --- | --- |
+| 3 numbers | 5 or less | 3 or less | - |
+| 5 numbers | 15 or less | 12 or less | - |
+| 100 numbers | under 2000 | under 1500 | under 700 |
+| 500 numbers | under 12000 | under 8000 | under 5500 |
 
-The other flags (--simple, --medium, --complex) only need to sort correctly.
-
-## Reading the output
+## Reading the result
 
 - Each test is one row: OK, KO or SKIP.
-- Every KO has a numbered trace at the end with the command to reproduce it, the expected result and what was received.
-- Inputs that failed on random tests are saved in `.test_fails/`.
-- The summary shows a score per section and a total.
-- The last line is a PASS (green background) or FAIL (red background) banner. Any KO makes it FAIL.
+- Every KO has a numbered trace at the end: the command to repeat it, what was expected and what you got.
+- Traces are also saved in `traces.txt`, and failing inputs in `.test_fails/`.
+- The summary shows a score per section.
+- The last line is a green PASS or a red FAIL. Any KO makes it FAIL.
 
-Add `.test_fails/` to your `.gitignore`.
-
-## Notes
-
-- Memory tests are skipped with a warning if valgrind is not installed.
-- The 3 and 5 number op limits count as failures.
+Add `traces.txt` and `.test_fails/` to your `.gitignore`.
