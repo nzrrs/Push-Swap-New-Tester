@@ -1,0 +1,10 @@
+operations.txt
+bench.txt
+checker_output.txt
+tmp/
+temp/
+*.tmp
+failures/
+*.log
+*.swp
+*.swo
