@@ -2,13 +2,14 @@
 # push_swap tester. Run in the project folder:  bash test.sh
 # needs: ./checker_linux, shuf, valgrind (memory tests), norminette (optional)
 
+export LC_ALL=C.UTF-8
 PS=./push_swap; CK=./checker_linux
 GRN=$'\e[32m'; RED=$'\e[31m'; YEL=$'\e[33m'; BLU=$'\e[36m'; DIM=$'\e[2m'; BLD=$'\e[1m'; RST=$'\e[0m'
-T=$(mktemp -d); FAILDIR=./.test_fails; mkdir -p "$FAILDIR"; rm -f "$FAILDIR"/*
+T=$(mktemp -d); echo 0 >"$T/seq"; FAILDIR=./.test_fails; mkdir -p "$FAILDIR"; rm -f "$FAILDIR"/*
 trap 'rm -rf "$T"' EXIT
 chmod +x "$CK" 2>/dev/null
 declare -A ST SP PERMS MAXO
-SECS=(); TR=(); FAILN=0; SEC=""
+SECS=(); TR=(); FAILN=0; SKIPN=0; SEC=""
 MODES=("" --simple --medium --complex --adaptive)
 mname() { echo "${1:-default}"; }
 
@@ -21,7 +22,7 @@ row() { # status name detail
 	if [ "$1" != SKIP ]; then
 		ST[$SEC]=$((ST[$SEC] + 1))
 		[ "$1" = OK ] && SP[$SEC]=$((SP[$SEC] + 1))
-	fi
+	else SKIPN=$((SKIPN + 1)); fi
 	printf " %b │ %-46s │ %b\n" "$lab" "$2" "$3"
 }
 
@@ -56,16 +57,27 @@ permute() {
 	for x in $rest; do r=" $rest "; r=${r/ $x / }; permute "$pre $x" "$(echo $r)"; done
 }
 
-gen() { # kind N
-	if [ "$1" = full ]; then shuf -i 0-4294967295 -n "$2" | awk '{print $1-2147483648}'
-	else seq -$(($2 / 2)) $(($2 / 2 - 1)) | shuf; fi
+gen() { # kind(seq|full|rev|near) N ; own PRNG (mawk srand is not repeatable), reproducible with SEED
+	local c; c=$(<"$T/seq"); echo $((c + 1)) >"$T/seq"
+	awk -v n="$2" -v k="$1" -v s=$((SEED + c)) '
+	function R() { x = (x * 16807) % 2147483647; return x / 2147483647 }
+	BEGIN {
+		x = (s * 40503 + 12345) % 2147483646 + 1; for (i = 0; i < 20; i++) R()
+		if (k == "full") { for (i = 0; i < n; i++) { do { v = int(R() * 65536) * 65536 + int(R() * 65536) - 2147483648 } while (v in u); u[v] = 1; printf "%d\n", v }; exit }
+		for (i = 0; i < n; i++) a[i] = i - int(n / 2)
+		if (k == "rev") { for (i = n - 1; i >= 0; i--) printf "%d\n", a[i]; exit }
+		if (k == "near") { for (y = 0; y < 10; y++) { i = int(R() * n); j = int(R() * n); t = a[i]; a[i] = a[j]; a[j] = t } }
+		else for (i = n - 1; i > 0; i--) { j = int(R() * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t }
+		for (i = 0; i < n; i++) printf "%d\n", a[i]
+	}'
 }
 
 finish() {
 	if ((FAILN)); then
-		printf "\n${BLD}${RED}━━ FAILURE TRACES ━━${RST}\n\n"
+		printf "\n${BLD}${RED}━━ FAILURE TRACES ━━${RST}  ${DIM}(also saved in traces.txt)${RST}\n\n"
 		printf '%s\n' "${TR[@]}"
-	fi
+		printf '%s\n' "${TR[@]}" | sed 's/\x1b\[[0-9;]*m//g' >traces.txt
+	else rm -f traces.txt; fi
 	printf "\n${BLD}━━ SUMMARY ━━${RST}\n"
 	printf " ${DIM}%-12s %-9s %-6s${RST}\n" SECTION PASSED SCORE
 	local s t p pc c bar tt=0 tp=0 f
@@ -77,16 +89,61 @@ finish() {
 		printf " %-12s %-9s ${c}%3d%%${RST}  ${c}%s${RST}\n" "$s" "$p/$t" "$pc" "$bar"
 	done
 	pc=0; ((tt)) && pc=$((100 * tp / tt))
-	printf "\n ${BLD}TOTAL: %d/%d  (%d%%)${RST}\n\n" "$tp" "$tt" "$pc"
+	printf "\n ${BLD}TOTAL: %d/%d  (%d%%)${RST}  ${DIM}skipped: %d  seed: %s${RST}\n\n" "$tp" "$tt" "$pc" "$SKIPN" "$SEED"
 	if ((FAILN == 0)); then printf " \e[42;30;1m  PASS  \e[0m\n\n"; exit 0
 	else printf " \e[41;97;1m  FAIL  (%d failed)  \e[0m\n\n" "$FAILN"; exit 1; fi
 }
 
-printf "\n${BLD}${BLU} Push-Swap Tester${RST}\n"
-printf " Please do not forget to drop a star on my GitHub:\n ${BLD}https://github.com/nzrrs/Push-Swap-New-Tester${RST}\n\n"
-BONUS=0; ans=${1:-}
+COLS=$(tput cols 2>/dev/null); [[ $COLS =~ ^[0-9]+$ ]] || COLS=80
+YLW=$'\e[1;33m'
+center_block() { # color ; block of lines on stdin, centered as one block
+	local c=$1 l max=0 pad; local -a L=()
+	while IFS= read -r l; do l=${l%"${l##*[![:space:]]}"}; L+=("$l"); ((${#l} > max)) && max=${#l}; done
+	pad=$(( (COLS - max) / 2 )); ((pad < 0)) && pad=0
+	for l in "${L[@]}"; do printf '%*s%s%s%s\n' "$pad" '' "$c" "$l" "$RST"; done
+}
+center_line() { # text extra_width color
+	local w=$((${#1} + $2)) pad
+	pad=$(( (COLS - w) / 2 )); ((pad < 0)) && pad=0
+	printf '%*s%s%s%s\n' "$pad" '' "$3" "$1" "$RST"
+}
+echo
+center_block "$BLD" <<'EOF'
+██████╗ ██╗   ██╗███████╗██╗  ██╗    ███████╗██╗    ██╗ █████╗ ██████╗
+██╔══██╗██║   ██║██╔════╝██║  ██║    ██╔════╝██║    ██║██╔══██╗██╔══██╗
+██████╔╝██║   ██║███████╗███████║    ███████╗██║ █╗ ██║███████║██████╔╝
+██╔═══╝ ██║   ██║╚════██║██╔══██║    ╚════██║██║███╗██║██╔══██║██╔═══╝
+██║     ╚██████╔╝███████║██║  ██║    ███████║╚███╔███╔╝██║  ██║██║
+╚═╝      ╚═════╝ ╚══════╝╚═╝  ╚═╝    ╚══════╝ ╚══╝╚══╝ ╚═╝  ╚═╝╚═╝
+EOF
+center_block "$BLD" <<'EOF'
+████████╗███████╗███████╗████████╗███████╗██████╗
+╚══██╔══╝██╔════╝██╔════╝╚══██╔══╝██╔════╝██╔══██╗
+   ██║   █████╗  ███████╗   ██║   █████╗  ██████╔╝
+   ██║   ██╔══╝  ╚════██║   ██║   ██╔══╝  ██╔══██╗
+   ██║   ███████╗███████║   ██║   ███████╗██║  ██║
+   ╚═╝   ╚══════╝╚══════╝   ╚═╝   ╚══════╝╚═╝  ╚═╝
+EOF
+echo
+center_line "!  Found it useful? Leave me a star on my GitHub  !" 2 "$YLW"
+center_line "https://github.com/nzrrs/push_swap_tester_42" 0 "$YLW"
+echo
+BONUS=0; ans=""; R100=10; R500=5; nn=0; SEED=${SEED:-$(((RANDOM << 15) | RANDOM))}
+for a in "$@"; do
+	case $a in
+		y | Y | -b) ans=y;;
+		n | N) ans=n;;
+		seed=*) SEED=${a#seed=};;
+		*[!0-9]* | "") echo "usage: bash test.sh [y|n|-b] [runs100] [runs500] [seed=N]"; exit 1;;
+		*) if ((nn == 0)); then R100=$a; else R500=$a; fi; nn=$((nn + 1));;
+	esac
+done
 while [[ ! $ans =~ ^[YyNn]$ ]]; do read -r -p " Run the bonus (checker) tests too? (y/n): " ans || { ans=n; break; }; done
 [[ $ans =~ ^[Yy]$ ]] && BONUS=1
+miss=""; for c in awk make timeout; do command -v $c >/dev/null || miss+="$c "; done
+[ -f "$CK" ] || miss+="checker_linux(not in $(pwd)) "
+if [ -n "$miss" ]; then printf "\n ${RED}${BLD}Missing: %s${RST}\n Put checker_linux next to push_swap and install the missing tools.\n\n" "$miss"; exit 1; fi
+printf "\n ${DIM}seed: %s (repeat with: bash test.sh seed=%s)   runs: 100 x%s, 500 x%s${RST}\n" "$SEED" "$SEED" "$R100" "$R500"
 printf "\n${BLD} STATUS │ %-46s │ RESULT${RST}\n" TEST
 
 # ---------- BUILD ----------
@@ -136,6 +193,18 @@ err_case "flag + duplicate" --simple 1 1
 err_case "flag typo --simpl" --simpl 1 42
 err_case "flag junk --simple5" --simple5 1 42
 err_case "unknown flag" --bogus 1 2
+err_case "decimal 1.5" 1.5
+err_case "hex 0x10" 0x10
+err_case "exponent 1e5" 1e5
+err_case "double sign ++1" ++1
+err_case "mixed signs +-1" +-1
+err_case "number then sign 1-2" 1-2
+err_case "sign then space '- 1'" "- 1"
+err_case "dup with leading zeros" 0001 1
+err_case "dup inside one quoted arg" "1 2 3 3"
+err_case "INT_MAX + 1 in a list" 2147483647 2147483648
+err_case "INT_MIN - 1 in a list" -2147483648 -2147483649
+err_case "very long number" 123456789012345678901234567890
 run; if [ ! -s "$T/out" ] && [ ! -s "$T/err" ] && ((RC < 124)); then row OK "no args -> nothing" ""
 else ko "no args -> nothing" "output on no args" "no output" "out='$(head -c 60 "$T/out")' err='$(head -c 60 "$T/err")'" "$PS"; fi
 
@@ -189,36 +258,70 @@ edge "quoted arg + extra" "3 2" 1
 edge "flag after numbers" 5 4 3 2 1 --simple
 edge "flag in the middle" 5 4 --medium 3 2 1
 edge "10 reversed" 10 9 8 7 6 5 4 3 2 1
+edge "leading zeros" 007 3 5
+edge "extra spaces in quoted arg" "  3   2 1  "
+edge "negative zero" 5 -0
 
 # ---------- RANDOM / OPS ----------
 section OPS
 rand_test() { # label mode N runs pass good exc graded gen
 	local label=$1 m=$2 N=$3 runs=$4 P=$5 Gd=$6 E=$7 graded=$8 g=${9:-seq}
-	local i max=0 sum=0 bad="" arr worst=() f="$FAILDIR/${label//[^A-Za-z0-9]/_}.txt" r
+	local i max=0 sum=0 bad="" arr worst=() f="$FAILDIR/${label//[^A-Za-z0-9]/_}.txt" r q d cmd
+	((runs < 1)) && runs=1
+	local min=999999999
 	for ((i = 0; i < runs; i++)); do
 		mapfile -t arr < <(gen "$g" "$N")
 		run $m "${arr[@]}"; r=$(chk $m "${arr[@]}")
 		if [ "$r" != OK ] || ((RC >= 124)); then bad="checker=${r:-none} rc=$RC"; printf '%s\n' "${arr[@]}" >"$f"; break; fi
-		sum=$((sum + OPS)); if ((OPS > max)); then max=$OPS; worst=("${arr[@]}"); fi
+		sum=$((sum + OPS)); ((OPS < min)) && min=$OPS
+		if ((OPS > max)); then max=$OPS; worst=("${arr[@]}"); fi
 	done
-	local cmd="$PS $m \$(cat $f) | $CK \$(cat $f)"
+	cmd="$PS $m \$(cat $f) | $CK \$(cat $f)"
 	if [ -n "$bad" ]; then ko "$label [$(mname "$m")]" "not sorted" OK "$bad" "$cmd"; return; fi
+	d="${DIM}min $min avg $((sum / runs)) max $max${RST}"
 	if [ "$graded" = 1 ]; then
 		q=$(rate $max $P $Gd $E)
 		if [ $q = FAIL ]; then printf '%s\n' "${worst[@]}" >"$f"; ko "$label [$(mname "$m")]" "worst $max ops" "< $P ops" "worst run: $max ops (avg $((sum / runs)))" "$cmd"
-		else row OK "$label [$(mname "$m")]" "${DIM}max $max avg $((sum / runs))${RST} -> $(col $q)"; fi
-	else row OK "$label [$(mname "$m")]" "${DIM}sorted, max $max ops (not graded)${RST}"; fi
+		else row OK "$label [$(mname "$m")]" "$d -> $(col $q)"; fi
+	else row OK "$label [$(mname "$m")]" "$d ${DIM}(not graded)${RST}"; fi
 }
 for m in "${MODES[@]}"; do
 	gr=0; [ "$m" = "" ] || [ "$m" = --adaptive ] && gr=1
-	rand_test "100 numbers x10" "$m" 100 10 2000 1500 700 $gr
+	rand_test "100 numbers x$R100" "$m" 100 "$R100" 2000 1500 700 $gr
 done
-rand_test "100 numbers full int range x5" "" 100 5 2000 1500 700 1 full
+rand_test "100 numbers full int range" "" 100 $((R100 / 2 + 1)) 2000 1500 700 1 full
+rand_test "100 reverse sorted" "" 100 1 2000 1500 700 1 rev
+rand_test "100 nearly sorted (10 swaps)" "" 100 1 2000 1500 700 0 near
 for m in "${MODES[@]}"; do
 	gr=0; [ "$m" = "" ] || [ "$m" = --adaptive ] && gr=1
-	rand_test "500 numbers x5" "$m" 500 5 12000 8000 5500 $gr
+	rand_test "500 numbers x$R500" "$m" 500 "$R500" 12000 8000 5500 $gr
 done
-rand_test "500 numbers full int range x3" "" 500 3 12000 8000 5500 1 full
+rand_test "500 numbers full int range" "" 500 $((R500 / 2 + 1)) 12000 8000 5500 1 full
+rand_test "500 reverse sorted" "" 500 1 12000 8000 5500 1 rev
+rand_test "500 nearly sorted (10 swaps)" "" 500 1 12000 8000 5500 0 near
+mapfile -t arr < <(gen seq 1000)
+t0=$(date +%s%N); run "${arr[@]}"; t1=$(date +%s%N); ms=$(((t1 - t0) / 1000000)); r=$(chk "${arr[@]}")
+if [ "$r" = OK ] && ((RC < 124 && ms < 5000)); then row OK "1000 numbers in < 5s [default]" "${DIM}$ms ms, $OPS ops (not graded)${RST}"
+else printf '%s\n' "${arr[@]}" >"$FAILDIR/1000_numbers.txt"; ko "1000 numbers in < 5s [default]" "slow or not sorted" "OK in < 5000 ms" "checker=${r:-none} rc=$RC time=${ms}ms" "$PS \$(cat $FAILDIR/1000_numbers.txt) | $CK \$(cat $FAILDIR/1000_numbers.txt)"; fi
+
+# ---------- SWEEP (one test per size) ----------
+section SWEEP
+SWEEP_MAX=${SWEEP_MAX:-500}; SWEEP_FLAG_MAX=${SWEEP_FLAG_MAX:-100}
+sweep() { # mode max
+	local m=$1 hi=$2 n arr r bad="" mx=0 sum=0 cnt=0 f="$FAILDIR/sweep_$(mname "$m").txt"
+	for ((n = 1; n <= hi; n++)); do
+		mapfile -t arr < <(gen seq "$n")
+		run $m "${arr[@]}"; r=$(chk $m "${arr[@]}")
+		if [ "$r" != OK ] || ((RC >= 124)) || [ -s "$T/err" ]; then
+			bad="size $n: checker=${r:-none} rc=$RC stderr='$(head -c 40 "$T/err")'"; printf '%s\n' "${arr[@]}" >"$f"; break
+		fi
+		cnt=$((cnt + 1)); sum=$((sum + OPS)); ((OPS > mx)) && mx=$OPS
+	done
+	if [ -z "$bad" ]; then row OK "every size 1..$hi sorts [$(mname "$m")]" "${DIM}$cnt/$hi sizes sorted, avg $((sum / (cnt > 0 ? cnt : 1))) max $mx ops${RST}"
+	else ko "every size 1..$hi sorts [$(mname "$m")]" "failed at size ${bad#size }" "OK for every size" "$bad" "$PS $m \$(cat $f) | $CK \$(cat $f)"; fi
+}
+sweep "" "$SWEEP_MAX"
+for m in --simple --medium --complex --adaptive; do sweep "$m" "$SWEEP_FLAG_MAX"; done
 
 # ---------- BENCH ----------
 section BENCH
@@ -443,3 +546,4 @@ EOF
 fi
 
 finish
+
