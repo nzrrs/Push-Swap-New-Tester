@@ -1,5 +1,5 @@
 #!/bin/bash
-# push_swap tester. Run in the project folder:  bash test.sh
+# push_swap tester. Run in the project folder:  bash push_swap_tester_42/tester.sh n 50 20 seed=7
 # needs: ./checker_linux, shuf, valgrind (memory tests), norminette (optional)
 
 export LC_ALL=C.UTF-8
@@ -143,7 +143,7 @@ while [[ ! $ans =~ ^[YyNn]$ ]]; do read -r -p " Run the bonus (checker) tests to
 miss=""; for c in awk make timeout; do command -v $c >/dev/null || miss+="$c "; done
 [ -f "$CK" ] || miss+="checker_linux(not in $(pwd)) "
 if [ -n "$miss" ]; then printf "\n ${RED}${BLD}Missing: %s${RST}\n Put checker_linux next to push_swap and install the missing tools.\n\n" "$miss"; exit 1; fi
-printf "\n ${DIM}seed: %s (repeat with: bash test.sh seed=%s)   runs: 100 x%s, 500 x%s${RST}\n" "$SEED" "$SEED" "$R100" "$R500"
+printf "\n ${DIM}seed: %s (repeat with: bash push_swap_tester_42/tester.sh seed=%s)   runs: 100 x%s, 500 x%s${RST}\n" "$SEED" "$SEED" "$R100" "$R500"
 printf "\n${BLD} STATUS │ %-46s │ RESULT${RST}\n" TEST
 
 # ---------- BUILD ----------
