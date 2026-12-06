@@ -22,9 +22,9 @@ If it helped you, please drop a star on the repo ;].
 
 ## Run
 
-From inside your push_swap folder:
+From your push_swap folder (At the root of the project):
 
-    bash ../push_swap_tester_42/tester.sh
+    bash push_swap_tester_42/tester.sh
 
 The script asks if you want to run the bonus tests (y/n).
 
