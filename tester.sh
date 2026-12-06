@@ -134,7 +134,7 @@ for a in "$@"; do
 		y | Y | -b) ans=y;;
 		n | N) ans=n;;
 		seed=*) SEED=${a#seed=};;
-		*[!0-9]* | "") echo "usage: bash test.sh [y|n|-b] [runs100] [runs500] [seed=N]"; exit 1;;
+		*[!0-9]* | "") echo "usage: bash push_swap_tester_42/tester.sh [y|n|-b] [runs100] [runs500] [seed=N]"; exit 1;;
 		*) if ((nn == 0)); then R100=$a; else R500=$a; fi; nn=$((nn + 1));;
 	esac
 done
