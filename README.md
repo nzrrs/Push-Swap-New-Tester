@@ -2,7 +2,7 @@
 
 A tester for the 42 / 1337 push_swap project. It supports the strategy flags (`--simple`, `--medium`, `--complex`, `--adaptive`, `--bench`) and the optional bonus checker.
 
-If it helped you, please drop a star on the repo.
+If it helped you, please drop a star on the repo ;].
 
 ## Requirements
 
