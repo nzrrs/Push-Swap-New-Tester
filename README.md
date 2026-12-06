@@ -30,10 +30,10 @@ The script asks if you want to run the bonus tests (y/n).
 
 ## Options
 
-    bash tester.sh y                # with bonus, no question
-    bash tester.sh n                # mandatory only
-    bash tester.sh -b 250 250       # bonus, 250 runs of 100 numbers, 250 runs of 500 numbers
-    bash tester.sh n 50 20 seed=7   # fixed seed, to repeat a failure
+    bash push_swap_tester_42/tester.sh y                # with bonus, no question
+    bash push_swap_tester_42/tester.sh n                # mandatory only
+    bash push_swap_tester_42/tester.sh -b 250 250       # bonus, 250 runs of 100 numbers, 250 runs of 500 numbers
+    bash push_swap_tester_42/tester.sh n 50 20 seed=7   # fixed seed, to repeat a failure
     
 **Seed:** A starting value for the random number generator. Using the same seed with the same generator settings produces the same sequence of numbers, making tests reproducible.
 
