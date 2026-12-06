@@ -1,8 +1,18 @@
 # push_swap_tester_42
+<div align="center">
+
+![42](https://img.shields.io/badge/42-000000?style=flat&logo=42&logoColor=white)
+![Push Swap](https://img.shields.io/badge/Project-Push--Swap-blue)
+![Bash](https://img.shields.io/badge/Language-Bash-4EAA25?logo=gnubash&logoColor=white)
+![Linux](https://img.shields.io/badge/Platform-Linux-FCC624?logo=linux&logoColor=black)
+![Ubuntu](https://img.shields.io/badge/Tested%20on-Ubuntu-E95420?logo=ubuntu&logoColor=white)
+
+</div>
 
 A tester for the 42 / 1337 push_swap project. It supports the strategy flags (`--simple`, `--medium`, `--complex`, `--adaptive`, `--bench`) and the optional bonus checker.
 
 If it helped you, please drop a star on the repo ;].
+
 
 ## Requirements
 
@@ -70,3 +80,8 @@ Limits used:
 - The last line is a green PASS or a red FAIL. Any KO makes it FAIL.
 
 Add `traces.txt` and `.test_fails/` to your `.gitignore`.
+---
+
+<div align="center">
+  <sub>Made with care by <a href="https://github.com/nzrrs">nsadiki</a> · 42 / 1337</sub>
+</div>
