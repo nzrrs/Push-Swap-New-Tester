@@ -25,8 +25,14 @@ If it helped you, please drop a star on the repo ;].
 ## Setup
 
 1. Clone the tester:
+```
+git clone https://github.com/nzrrs/push_swap_tester_42.git
+```
 
-       git clone https://github.com/nzrrs/push_swap_tester_42.git
+2. Move the checker to your root if you don't have it already:
+```
+mv push_swap_tester_42/checker_linux .
+```
 
 
 ## Run
