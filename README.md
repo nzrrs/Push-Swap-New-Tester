@@ -78,7 +78,17 @@ Limits used:
 - The summary shows a score per section.
 - The last line is a green PASS or a red FAIL. Any KO makes it FAIL.
 
-Add `traces.txt` and `.test_fails/` to your `.gitignore`.
+## Gitignore
+
+- To avoid committing tester-generated files and the tester repository itself along with the checker_linux, add the following entries to your .gitignore:
+
+```
+echo "push_swap_tester_42/" >> .gitignore
+echo "*.txt" >> .gitignore
+echo ".test_fails/" >> .gitignore
+echo "checker_linux" >> .gitignore
+```
+
 ---
 
 <div align="center">
