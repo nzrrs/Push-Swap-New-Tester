@@ -161,10 +161,13 @@ m1=$(stat -c %Y push_swap); sleep 1; make >/dev/null 2>&1; m2=$(stat -c %Y push_
 [ "$m1" = "$m2" ] && row OK "no relink on 2nd make" "" || ko "no relink on 2nd make" relinks "same binary" "binary rebuilt" "make; make"
 make clean >/dev/null 2>&1; make re >/dev/null 2>&1
 [ -x push_swap ] && row OK "make clean + make re" "" || ko "make clean + make re" "no binary" "./push_swap" "missing" "make re"
+
 if command -v norminette >/dev/null; then
-	n=$(norminette 2>&1 | grep -v ': OK!')
-	[ -z "$n" ] && row OK "norminette" "" || ko "norminette" "norm errors" "all OK" "$(echo "$n" | head -6)" "norminette"
-else row SKIP "norminette" "${DIM}not installed${RST}"; fi
+    n=$(norminette 2>&1 | grep -v ': OK!' | grep -v '^Setting locale to en_US$')
+    [ -z "$n" ] && row OK "norminette" "" || ko "norminette" "norm errors" "all OK" "$(echo "$n" | head -6)" "norminette"
+else
+    row SKIP "norminette" "${DIM}not installed${RST}"
+fi
 
 # ---------- ERRORS ----------
 section ERRORS
