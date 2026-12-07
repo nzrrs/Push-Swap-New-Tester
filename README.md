@@ -20,7 +20,7 @@ If it helped you, please drop a star on the repo ;].
 - `bash`, `make`, `awk`, `timeout`
 - `valgrind` (memory tests, skipped if missing)
 - `norminette` (optional)
-- `checker_linux` from the project page
+- `checker_linux`
 
 ## Setup
 
@@ -28,7 +28,6 @@ If it helped you, please drop a star on the repo ;].
 
        git clone https://github.com/nzrrs/push_swap_tester_42.git
 
-2. Put `checker_linux` from the subject, in your push_swap folder, next to your Makefile.
 
 ## Run
 
